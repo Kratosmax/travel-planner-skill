@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "files": {
-    "references/decisions.md": "7b8ef2112c13754feda8ead72e4871dded977afe0badbe97b2eddbfbd5ea56be",
+    "references/decisions.md": "4b964003b8879e4dfee9f52185fdb44fa650a00489eb7e94ba3961933073a010",
     "references/templates.md": "c39f2eca5e80ba681304e86387f865068de1b1a91859b31ea9c28e6569cb0984",
-    "SKILL.md": "18f2076e79e035f0627c54eb46f475fc66f39bf7f6dcc439383ff260f6cbd084"
+    "SKILL.md": "b403c52da571857f579580a60c5fba8fdc202b6c750d72a0d32bb430a44173c8"
   }
 }

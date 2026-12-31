@@ -37,7 +37,7 @@ class InstallTests(unittest.TestCase):
     def apply(self, action):
         return install.apply(self.source, self.target, action)
 
-    def make_release(self, version="1.1.0"):
+    def make_release(self, version="1.2.0"):
         for name in FILES:
             path = self.source / name
             path.write_bytes(path.read_bytes() + f"\nRelease {version}\n".encode())
@@ -85,15 +85,25 @@ class InstallTests(unittest.TestCase):
     def test_migrate_exact_legacy_copy(self):
         shutil.copytree(self.source, self.target)
         (self.target / "manifest.json").unlink()
-        entry = self.target / "SKILL.md"
-        body = entry.read_bytes()
-        start = body.index("## 安装和更新本技能".encode())
-        end = body.index("## 启动：".encode(), start)
-        entry.write_bytes(body[:start] + body[end:])
         previous = contents(self.target)
-        self.assertEqual(install.verify(self.target), "0.0.0")
+        hashes = {name: hashlib.sha256((self.target / name).read_bytes()).hexdigest()
+                  for name in FILES}
+        with mock.patch.object(install, "LEGACY", hashes):
+            self.assertEqual(install.verify(self.target), "0.0.0")
+            self.assert_read_only("check", "available")
+            self.assert_upgraded(previous)
+
+    def test_update_keeps_local_preferences_outside_skill(self):
+        self.apply("install")
+        pref = self.root / ".travel-planner" / "preferences.json"
+        pref.parent.mkdir()
+        pref.write_text(json.dumps({"platforms": {"携程": True, "小红书": False}}), encoding="utf-8")
+        before = pref.read_bytes()
+        self.make_release()
         self.assert_read_only("check", "available")
-        self.assert_upgraded(previous)
+        self.assertEqual(self.apply("update"), "updated")
+        self.assertEqual(pref.read_bytes(), before)
+        self.assertNotIn("preferences.json", [p.name for p in self.target.rglob("*")])
 
     def test_modified_legacy_is_not_adopted(self):
         shutil.copytree(self.source, self.target)
@@ -103,7 +113,7 @@ class InstallTests(unittest.TestCase):
 
     def test_version_conflict_and_downgrade_do_not_overwrite(self):
         self.apply("install")
-        for version in ("1.0.0", "0.9.0"):
+        for version in ("1.1.0", "1.0.0"):
             self.make_release(version)
             self.assert_rejected("check", "update")
 
